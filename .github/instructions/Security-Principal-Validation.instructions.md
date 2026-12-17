@@ -1,22 +1,26 @@
+---
+applyTo: "**"
+---
+
 # Security Principal Validation Quick Reference
 
-This quick reference provides examples and functions for validating security principals (users, groups, computers) in the EguibarIT.HousekeepingPS module.
+This quick reference provides examples and functions for validating security principals (users, groups, computers) in the `EguibarIT.HousekeepingPS` module.
 
 ## Table of Contents
 
-1. Distinguished Name (DN) Validation
-2. Security Identifier (SID) Validation
-3. GUID Validation
-4. Validating Object Existence
-5. Converting Identity to SID
-6. Working with Well-Known SIDs
-7. Related Documentation
+1. [Distinguished Name (DN) Validation](#1-distinguished-name-dn-validation)
+2. [Security Identifier (SID) Validation](#2-security-identifier-sid-validation)
+3. [GUID Validation](#3-guid-validation)
+4. [Validating Object Existence](#4-validating-object-existence)
+5. [Converting Identity to SID](#5-converting-identity-to-sid)
+6. [Working with Well-Known SIDs](#6-working-with-well-known-sids)
+7. [Related Documentation](#7-related-documentation)
 
 ## 1. Distinguished Name (DN) Validation
 
 ### Using Test-IsValidDN Function
 
-This utility function `Test-IsValidDN` would be part of the EguibarIT.HousekeepingPS module and is used for validating the format of a Distinguished Name.
+This utility function `Test-IsValidDN` would be part of the `EguibarIT.HousekeepingPS` module and is used for validating the format of a Distinguished Name.
 
 ```powershell
 function Get-AdObjectDetails {
@@ -64,7 +68,7 @@ function Set-AdPermissions {
 
 ### Using Test-IsValidSID Function
 
-This utility function `Test-IsValidSID` would be part of the EguibarIT.HousekeepingPS module and is used for validating the format of a Security Identifier.
+This utility function `Test-IsValidSID` would be part of the `EguibarIT.HousekeepingPS` module and is used for validating the format of a Security Identifier.
 
 ```powershell
 function Get-SecurityPrincipal {
@@ -84,7 +88,7 @@ function Get-SecurityPrincipal {
 
 ### Using Test-IsValidGUID Function
 
-This utility function `Test-IsValidGUID` would be part of the EguibarIT.HousekeepingPS module and is used for validating the format of a Globally Unique Identifier.
+This utility function `Test-IsValidGUID` would be part of the `EguibarIT.HousekeepingPS` module and is used for validating the format of a Globally Unique Identifier.
 
 ```powershell
 function Get-ADObjectByGuid {
@@ -201,7 +205,7 @@ function Convert-ADIdentityToSID {
 ## 6. Working with Well-Known SIDs
 
 Well-Known SIDs are predefined SIDs that represent common security principals in Active Directory.
-The EguibarIT.HousekeepingPS module provides an ordered collection for these SIDs.
+The `EguibarIT.HousekeepingPS` module provides an ordered collection for these SIDs.
 At module load time, these SIDs are initialized as `$Variables.WellKnownSIDs` and can be referenced in your scripts.
 This is the preferred way to work with well-known SIDs in the module.
 You can access the well-known SIDs using the `$Variables.WellKnownSIDs` variable, which is a dictionary-like structure where keys are SIDs and values are their corresponding names.

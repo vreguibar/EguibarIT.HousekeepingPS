@@ -2,9 +2,9 @@
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [main, develop]
   pull_request:
-    branches: [ main, develop ]
+    branches: [main, develop]
 
 jobs:
   analyze:
@@ -22,7 +22,12 @@ jobs:
       - name: Run PSScriptAnalyzer
         shell: pwsh
         run: |
-          $Results = Invoke-ScriptAnalyzer -Path . -Recurse -Settings PSScriptAnalyzerSettings.psd1
+          $Results = @()
+          foreach ($Dir in @('.\Public', '.\Private', '.\Enums', '.\Classes', '.\Tests')) {
+            if (Test-Path $Dir) {
+              $Results += Invoke-ScriptAnalyzer -Path $Dir -Recurse -Settings PSScriptAnalyzerSettings.psd1
+            }
+          }
           $Results | Format-Table -AutoSize
           if ($Results.Count -gt 0) {
             Write-Output "::warning::$($Results.Count) PSScriptAnalyzer issues found"
@@ -38,3 +43,28 @@ jobs:
           $Config.Run.Path = "./Tests"
           $Config.Output.Verbosity = "Detailed"
           Invoke-Pester -Configuration $Config
+
+      - name: Check documentation coverage
+        shell: pwsh
+        run: |
+          . ./.github/scripts/Test-DocsCoverage.ps1
+          $Coverage = Test-DocsCoverage -ModulePath .
+
+          Write-Host "FunctionCount: $($Coverage.FunctionCount)"
+          Write-Host "DocumentationCount: $($Coverage.DocumentationCount)"
+          Write-Host "MissingDocCount: $($Coverage.MissingDocCount)"
+          Write-Host "OrphanDocCount: $($Coverage.OrphanDocCount)"
+
+          if ($Coverage.MissingDocCount -gt 0) {
+            Write-Output "::warning::Missing docs detected ($($Coverage.MissingDocCount)): $($Coverage.MissingDocs -join ', ')"
+          }
+
+          if ($Coverage.OrphanDocCount -gt 0) {
+            Write-Output "::warning::Orphan docs detected ($($Coverage.OrphanDocCount)): $($Coverage.OrphanDocs -join ', ')"
+          }
+
+          $MissingFailThreshold = 40
+          $OrphanFailThreshold = 15
+          if ($Coverage.MissingDocCount -gt $MissingFailThreshold -or $Coverage.OrphanDocCount -gt $OrphanFailThreshold) {
+            throw ('Documentation coverage threshold exceeded. Missing>{0} or Orphan>{1}.' -f $MissingFailThreshold, $OrphanFailThreshold)
+          }

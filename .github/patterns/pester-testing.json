@@ -1,4 +1,4 @@
-﻿{
+{
     "name": "Pester Testing",
     "description": "Templates for creating Pester tests for PowerShell functions",
     "version": "1.0.0",
@@ -49,6 +49,11 @@
             "description": "Pester mock definition"
         },
         {
+            "name": "PesterMockWithError",
+            "code": "Mock -CommandName '$commandName' -MockWith { throw 'Simulated error during command execution.' }",
+            "description": "Pester mock that simulates throwing an error"
+        },
+        {
             "name": "Pester.Should",
             "pattern": "Should\\s+-([A-Za-z]+)",
             "description": "Pester assertion"
@@ -62,7 +67,7 @@
     "snippets": [
         {
             "name": "PesterTestFunction",
-            "code": "Describe '$functionName' {\n    BeforeAll {\n        # Import module\n        $ModuleName = 'EguibarIT.HousekeepingPS'\n        $PathToManifest = [System.IO.Path]::Combine('..', '..', $ModuleName, \"$ModuleName.psd1\")\n        Import-Module -Name $PathToManifest -Force\n\n        # Mock dependencies\n        Mock -CommandName Get-ADObject -MockWith {\n            [PSCustomObject]@{\n                DistinguishedName = 'CN=Test,DC=contoso,DC=com'\n                ObjectClass = 'user'\n            }\n        }\n    }\n\n    Context 'Parameter validation' {\n        # Test implementation\n    }\n\n    AfterAll {\n        Remove-Module -Name $ModuleName -Force\n    }\n}",
+            "code": "Describe '$functionName' {\n    BeforeAll {\n        # Import module\n        $ModuleName = 'EguibarIT.HousekeepingPS'\n        $PathToManifest = [System.IO.Path]::Combine('..', '..', $ModuleName, \"$ModuleName.psd1\")\n        Import-Module -Name $PathToManifest -Force\n\n        # Mock dependencies\n        Mock -CommandName Get-ADObject -MockWith {\n            [PSCustomObject]@{\n                DistinguishedName = 'CN=Test,DC=EguibarIT,DC=com'\n                ObjectClass = 'user'\n            }\n        }\n    }\n\n    Context 'Parameter validation' {\n        # Test implementation\n    }\n\n    AfterAll {\n        Remove-Module -Name $ModuleName -Force\n    }\n}",
             "description": "Basic Pester test function structure"
         },
         {

@@ -19,7 +19,10 @@
             "*/.git/*",
             "*/node_modules/*",
             "*.log",
-            "*.tmp"
+            "*.tmp",
+            "*.bak*",
+            "*.new",
+            "*.corrupt"
         ]
     },
 

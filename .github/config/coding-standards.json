@@ -1,0 +1,161 @@
+{
+  "name": "EguibarIT.HousekeepingPS Coding Standards",
+  "version": "1.2.0",
+  "description": "Consolidated coding standards and style guide rules for the EguibarIT.HousekeepingPS PowerShell module",
+  
+  "namingConventions": {
+    "functions": {
+      "pattern": "Verb-Noun",
+      "case": "PascalCase",
+      "verbs": "approved-only",
+      "examples": ["Get-AdUserPermission", "Set-GroupPolicyRights"]
+    },
+    "parameters": {
+      "case": "PascalCase",
+      "standardNames": ["Identity", "Path", "Name", "Value"],
+      "avoidAbbreviations": true,
+      "examples": ["$UserName", "$MaxResults"]
+    },
+    "variables": {
+      "case": "PascalCase", 
+      "stronglyTyped": true,
+      "examples": ["[string]$UserDN", "[int]$Count"]
+    },
+    "classes": {
+      "case": "PascalCase",
+      "pattern": "TypeSuffix",
+      "filePrefix": "Class.",
+      "examples": ["ADUser", "ADGroupPolicy"]
+    }
+  },
+
+  "codeStructure": {
+    "functionStructure": {
+      "cmdletBinding": {
+        "required": true,
+        "supportsShouldProcess": "conditional",
+        "returnType": "required"
+      },
+      "blocks": {
+        "begin": {
+          "required": true,
+          "strictMode": "Latest",
+          "sections": ["moduleInitialization", "variableDefinition"]
+        },
+        "process": "conditional",
+        "end": "conditional"
+      },
+      "idempotency": true
+    },
+    
+    "parameterValidation": {
+      "mandatory": "explicit",
+      "valueFromPipeline": "whereAppropriate", 
+      "helpMessages": "required",
+      "validationAttributes": [
+        "ValidateNotNullOrEmpty",
+        "ValidateSet",
+        "ValidatePattern",
+        "ValidateScript",
+        "ValidateRange",
+        "ValidateLength",
+        "ValidateCount"
+      ]
+    }
+  },
+
+  "formatting": {
+    "indentation": {
+      "type": "spaces",
+      "size": 4
+    },
+    "braces": {
+      "opening": "sameLine",
+      "closing": "newLine"
+    },
+    "lineLength": 120,
+    "stringQuotes": "single",
+    "endMarkers": {
+      "required": true,
+      "patterns": {
+        "function": "#end Function <Name>",
+        "if": "#end If",
+        "try-catch": "#end Try-Catch",
+        "foreach": "#end ForEach"
+      }
+    }
+  },
+
+  "collections": {
+    "arrays": "fixedSizeOnly",
+    "lists": "System.Collections.Generic.List",
+    "hashtables": "orderedPreferred", 
+    "hashsets": "uniqueCollections",
+    "output": "PSCustomObject"
+  },
+
+  "errorHandling": {
+    "structure": "try-catch-finally",
+    "terminating": "Write-Error -ErrorAction Stop",
+    "nonTerminating": "Write-Warning",
+    "verbose": "Write-Verbose",
+    "debug": "Write-Debug"
+  },
+
+  "security": {
+    "credentials": "SecureString",
+    "noPlainText": true,
+    "leastPrivilege": true,
+    "inputSanitization": true,
+    "avoidInvokeExpression": true
+  },
+
+  "performance": {
+    "cacheResults": "moduleVariables",
+    "requiredPropertiesOnly": true,
+    "serverTimeLimit": "largeDatasets",
+    "sizeLimit": "largeDatasets", 
+    "indexedAttributes": "preferred",
+    "pagination": "largeResultSets"
+  },
+
+  "documentation": {
+    "commentBasedHelp": {
+      "required": true,
+      "location": "afterFunctionDeclaration",
+      "sections": [
+        "SYNOPSIS",
+        "DESCRIPTION", 
+        "PARAMETER",
+        "EXAMPLE",
+        "INPUTS",
+        "OUTPUTS",
+        "NOTES",
+        "LINK",
+        "COMPONENT",
+        "ROLE",
+        "FUNCTIONALITY"
+      ]
+    },
+    "changeControl": {
+      "version": "required",
+      "dateModified": "required",
+      "lastModifiedBy": "required"
+    },
+    "usedFunctions": "table"
+  },
+
+  "testing": {
+    "fileNaming": "[FunctionName].Tests.ps1",
+    "coverage": [
+      "parameterValidation",
+      "functionality", 
+      "errorHandling",
+      "edgeCases",
+      "pipelineInput",
+      "shouldProcess",
+      "performance"
+    ],
+    "mocking": "externalDependencies"
+  }
+}

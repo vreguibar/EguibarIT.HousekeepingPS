@@ -1,0 +1,213 @@
+{
+  "name": "EguibarIT.HousekeepingPS Testing Configuration",
+  "version": "1.0.0",
+  "description": "Testing framework configuration and patterns for the `EguibarIT.HousekeepingPS` module",
+
+  "pesterConfiguration": {
+    "version": "5.x",
+    "testFileNaming": "[FunctionName].Tests.ps1",
+    "testLocation": "Tests/",
+    "moduleImport": {
+      "pattern": "$ModulePath = Join-Path -Path $PSScriptRoot -ChildPath '..\\..\\EguibarIT.HousekeepingPS.psd1'",
+      "force": true
+    }
+  },
+
+  "testCategories": {
+    "parameterValidation": {
+      "description": "Test parameter attributes and validation",
+      "patterns": [
+        "mandatory parameters",
+        "pipeline support",
+        "validation attributes",
+        "parameter sets"
+      ]
+    },
+    "functionality": {
+      "description": "Core function behavior testing",
+      "patterns": [
+        "expected outputs",
+        "object properties",
+        "return types",
+        "success scenarios"
+      ]
+    },
+    "errorHandling": {
+      "description": "Error and exception handling",
+      "patterns": [
+        "AD object not found",
+        "access denied",
+        "invalid parameters",
+        "network failures"
+      ]
+    },
+    "edgeCases": {
+      "description": "Boundary conditions and edge cases",
+      "patterns": [
+        "null inputs",
+        "empty collections",
+        "maximum values",
+        "special characters"
+      ]
+    },
+    "pipelineInput": {
+      "description": "Pipeline functionality testing",
+      "patterns": [
+        "ValueFromPipeline",
+        "ValueFromPipelineByPropertyName",
+        "multiple objects",
+        "pipeline errors"
+      ]
+    },
+    "shouldProcess": {
+      "description": "WhatIf and Confirm testing",
+      "patterns": [
+        "WhatIf scenarios",
+        "Confirm prompts",
+        "no changes on WhatIf",
+        "proper impact levels"
+      ]
+    },
+    "performance": {
+      "description": "Performance and scalability testing",
+      "patterns": [
+        "execution time limits",
+        "memory usage",
+        "large datasets",
+        "concurrent operations"
+      ]
+    },
+    "activeDirectoryCompliance": {
+      "description": "AD tiering model compliance",
+      "patterns": [
+        "tier boundary respect",
+        "permission levels",
+        "delegation patterns",
+        "security principals"
+      ]
+    }
+  },
+
+  "mockingPatterns": {
+    "activeDirectory": {
+      "cmdlets": [
+        "Get-ADObject",
+        "Get-ADUser", 
+        "Get-ADGroup",
+        "Get-ADComputer",
+        "Set-ADObject",
+        "New-ADObject"
+      ],
+      "exceptions": [
+        "Microsoft.ActiveDirectory.Management.ADIdentityNotFoundException",
+        "Microsoft.ActiveDirectory.Management.ADServerDownException",
+        "System.UnauthorizedAccessException"
+      ]
+    },
+    "moduleVariables": {
+      "variables": {
+        "pattern": "$Global:Variables = @{}",
+        "properties": [
+          "AdDN",
+          "GuidMap", 
+          "ExtendedRightsMap",
+          "WellKnownSIDs",
+          "Header",
+          "Footer"
+        ]
+      },
+      "constants": {
+        "pattern": "$Global:Constants = @{}",
+        "properties": [
+          "DnRegEx",
+          "guidNull"
+        ]
+      }
+    }
+  },
+
+  "testStructureTemplate": {
+    "beforeAll": {
+      "required": true,
+      "actions": [
+        "module import",
+        "mock setup",
+        "variable initialization"
+      ]
+    },
+    "describe": {
+      "naming": "function name",
+      "contexts": [
+        "Parameter validation",
+        "Function behavior", 
+        "Error handling",
+        "Edge cases",
+        "Pipeline input",
+        "ShouldProcess",
+        "Performance"
+      ]
+    },
+    "afterAll": {
+      "required": true,
+      "actions": [
+        "module cleanup",
+        "mock teardown"
+      ]
+    }
+  },
+
+  "assertions": {
+    "common": [
+      "Should -Not -BeNullOrEmpty",
+      "Should -BeOfType",
+      "Should -HaveParameter",
+      "Should -Invoke",
+      "Should -Throw",
+      "Should -BeLessThan"
+    ],
+    "activeDirectory": [
+      "Should -Invoke -CommandName Get-ADObject",
+      "Should -Invoke -Times 1 -Exactly",
+      "Should -Not -Invoke"
+    ]
+  },
+
+  "coverageRequirements": {
+    "minimum": 80,
+    "targets": {
+      "publicFunctions": 95,
+      "privateFunctions": 85,
+      "errorHandling": 90,
+      "parameterValidation": 100
+    }
+  },
+
+  "performanceBenchmarks": {
+    "executionTime": {
+      "simple": "< 1 second",
+      "complex": "< 5 seconds", 
+      "bulk": "< 30 seconds"
+    },
+    "memoryUsage": {
+      "limit": "100MB",
+      "monitoring": true
+    }
+  },
+
+  "integration": {
+    "cicd": {
+      "workflow": "powershell-quality.yml",
+      "triggers": ["push", "pull_request"],
+      "requirements": [
+        "all tests pass",
+        "coverage targets met",
+        "performance benchmarks"
+      ]
+    },
+    "reporting": {
+      "format": "NUnitXml",
+      "codeCoverage": true,
+      "failureDetails": true
+    }
+  }
+}

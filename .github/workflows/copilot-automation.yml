@@ -1,0 +1,303 @@
+# GitHub Actions workflow for Copilot-enhanced PowerShell module development
+name: 'Copilot Automation Pipeline'
+
+on:
+  push:
+    branches: [ main, develop ]
+    paths:
+      - '**.ps1'
+      - '**.psm1'
+      - '**.psd1'
+      - '.github/**'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - '**.ps1'
+      - '**.psm1'
+      - '**.psd1'
+      - '.github/**'
+  workflow_dispatch:
+    inputs:
+      workflow_type:
+        description: 'Copilot workflow to run'
+        required: true
+        default: 'ValidateModule'
+        type: choice
+        options:
+          - ValidateModule
+          - GenerateTests
+          - UpdateDocumentation
+          - AnalyzePerformance
+          - CheckSecurity
+          - GenerateExamples
+          - ValidatePatterns
+          - OptimizeCode
+
+env:
+  MODULE_NAME: 'EguibarIT'
+  POWERSHELL_VERSION: '7.4'
+
+jobs:
+  validate-copilot-config:
+    name: 'Validate Copilot Configuration'
+    runs-on: windows-latest
+    outputs:
+      config-valid: ${{ steps.validate.outputs.valid }}
+
+    steps:
+      - name: 'Checkout Repository'
+        uses: actions/checkout@v4
+
+      - name: 'Setup PowerShell'
+        uses: azure/powershell@v2
+        with:
+          azPSVersion: 'latest'
+          inlineScript: |
+            Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+            Install-Module -Name Pester -Force -Scope CurrentUser
+            Install-Module -Name PSScriptAnalyzer -Force -Scope CurrentUser
+
+      - name: 'Validate Copilot Configuration'
+        id: validate
+        shell: pwsh
+        run: |
+          $Result = .\.github\scripts\Test-CopilotConfiguration.ps1 -ConfigPath .\.github -Detailed
+          Write-Output "Configuration validation completed"
+          Write-Output "Valid: $($Result.IsValid)"
+          Write-Output "Score: $($Result.OverallScore)"
+
+          if ($Result.IsValid) {
+            echo "valid=true" >> $env:GITHUB_OUTPUT
+          } else {
+            echo "valid=false" >> $env:GITHUB_OUTPUT
+            Write-Error "Copilot configuration validation failed"
+            exit 1
+          }
+
+  code-quality-check:
+    name: 'Code Quality Analysis'
+    runs-on: windows-latest
+    needs: validate-copilot-config
+    if: needs.validate-copilot-config.outputs.config-valid == 'true'
+
+    steps:
+      - name: 'Checkout Repository'
+        uses: actions/checkout@v4
+
+      - name: 'Setup PowerShell'
+        uses: azure/powershell@v2
+        with:
+          azPSVersion: 'latest'
+          inlineScript: |
+            Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+            Install-Module -Name Pester -Force -Scope CurrentUser
+            Install-Module -Name PSScriptAnalyzer -Force -Scope CurrentUser
+
+      - name: 'Run Code Quality Checks'
+        shell: pwsh
+        run: |
+          $Result = .\.github\scripts\Invoke-CodeQualityCheck.ps1 -Path . -OutputFormat 'GitHubActions'
+
+          if ($Result.OverallScore -lt 80) {
+            Write-Error "Code quality score ($($Result.OverallScore)) below minimum threshold (80)"
+            exit 1
+          }
+
+      - name: 'Upload Quality Report'
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-report
+          path: ./quality-report.json
+          retention-days: 30
+
+  copilot-workflow:
+    name: 'Copilot Automation Workflow'
+    runs-on: windows-latest
+    needs: [validate-copilot-config, code-quality-check]
+    if: github.event.inputs.workflow_type != ''
+
+    steps:
+      - name: 'Checkout Repository'
+        uses: actions/checkout@v4
+
+      - name: 'Setup PowerShell'
+        uses: azure/powershell@v2
+        with:
+          azPSVersion: 'latest'
+          inlineScript: |
+            Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+            Install-Module -Name Pester -Force -Scope CurrentUser
+            Install-Module -Name PSScriptAnalyzer -Force -Scope CurrentUser
+
+      - name: 'Run Copilot Workflow'
+        shell: pwsh
+        run: |
+          $WorkflowType = '${{ github.event.inputs.workflow_type }}'
+          Write-Output "Running Copilot workflow: $WorkflowType"
+
+          $Result = .\.github\scripts\Invoke-CopilotWorkflow.ps1 -WorkflowType $WorkflowType -Path . -OutputPath ./Generated
+
+          Write-Output "Workflow completed successfully"
+          Write-Output "Files processed: $($Result.FilesProcessed)"
+          Write-Output "Issues found: $($Result.IssuesFound)"
+
+      - name: 'Upload Generated Files'
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: copilot-generated-${{ github.event.inputs.workflow_type }}
+          path: ./Generated/**
+          retention-days: 30
+
+  module-tests:
+    name: 'Module Testing'
+    runs-on: windows-latest
+    needs: validate-copilot-config
+    if: needs.validate-copilot-config.outputs.config-valid == 'true'
+
+    strategy:
+      matrix:
+        powershell-version: ['5.1', '7.4']
+
+    steps:
+      - name: 'Checkout Repository'
+        uses: actions/checkout@v4
+
+      - name: 'Setup PowerShell ${{ matrix.powershell-version }}'
+        uses: azure/powershell@v2
+        with:
+          azPSVersion: 'latest'
+          inlineScript: |
+            if ('${{ matrix.powershell-version }}' -eq '5.1') {
+              # Use Windows PowerShell 5.1
+              powershell.exe -Command "Set-PSRepository -Name PSGallery -InstallationPolicy Trusted; Install-Module -Name Pester -Force -Scope CurrentUser"
+            } else {
+              # Use PowerShell 7.x
+              Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+              Install-Module -Name Pester -Force -Scope CurrentUser
+            }
+
+      - name: 'Run Pester Tests'
+        shell: pwsh
+        run: |
+          $TestResults = Invoke-Pester -Path ./Tests -OutputFormat NUnitXml -OutputFile TestResults.xml -PassThru
+
+          if ($TestResults.FailedCount -gt 0) {
+            Write-Error "Tests failed: $($TestResults.FailedCount) failed out of $($TestResults.TotalCount)"
+            exit 1
+          }
+
+      - name: 'Publish Test Results'
+        uses: dorny/test-reporter@v1
+        if: always()
+        with:
+          name: 'PowerShell ${{ matrix.powershell-version }} Tests'
+          path: TestResults.xml
+          reporter: java-junit
+
+  security-analysis:
+    name: 'Security Analysis'
+    runs-on: windows-latest
+    needs: validate-copilot-config
+    if: needs.validate-copilot-config.outputs.config-valid == 'true'
+
+    steps:
+      - name: 'Checkout Repository'
+        uses: actions/checkout@v4
+
+      - name: 'Setup PowerShell'
+        uses: azure/powershell@v2
+        with:
+          azPSVersion: 'latest'
+          inlineScript: |
+            Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+            Install-Module -Name PSScriptAnalyzer -Force -Scope CurrentUser
+
+      - name: 'Run Security Analysis'
+        shell: pwsh
+        run: |
+          $Result = .\.github\scripts\Invoke-CopilotWorkflow.ps1 -WorkflowType 'CheckSecurity' -Path . -OutputPath ./Security
+
+          Write-Output "Security analysis completed"
+          Write-Output "Security issues found: $($Result.IssuesFound)"
+
+          if ($Result.CriticalIssues -gt 0) {
+            Write-Error "Critical security issues found: $($Result.CriticalIssues)"
+            exit 1
+          }
+
+      - name: 'Upload Security Report'
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-analysis
+          path: ./Security/**
+          retention-days: 90
+
+  performance-analysis:
+    name: 'Performance Analysis'
+    runs-on: windows-latest
+    needs: validate-copilot-config
+    if: needs.validate-copilot-config.outputs.config-valid == 'true'
+
+    steps:
+      - name: 'Checkout Repository'
+        uses: actions/checkout@v4
+
+      - name: 'Setup PowerShell'
+        uses: azure/powershell@v2
+        with:
+          azPSVersion: 'latest'
+          inlineScript: |
+            Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+            Install-Module -Name PSScriptAnalyzer -Force -Scope CurrentUser
+
+      - name: 'Run Performance Analysis'
+        shell: pwsh
+        run: |
+          $Result = .\.github\scripts\Invoke-CopilotWorkflow.ps1 -WorkflowType 'AnalyzePerformance' -Path . -OutputPath ./Performance
+
+          Write-Output "Performance analysis completed"
+          Write-Output "Performance issues found: $($Result.IssuesFound)"
+
+      - name: 'Upload Performance Report'
+        uses: actions/upload-artifact@v4
+        with:
+          name: performance-analysis
+          path: ./Performance/**
+          retention-days: 30
+
+  documentation-generation:
+    name: 'Generate Documentation'
+    runs-on: windows-latest
+    needs: [code-quality-check, module-tests]
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: 'Checkout Repository'
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 'Setup PowerShell'
+        uses: azure/powershell@v2
+        with:
+          azPSVersion: 'latest'
+          inlineScript: |
+            Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+            Install-Module -Name PlatyPS -Force -Scope CurrentUser
+
+      - name: 'Generate Documentation'
+        shell: pwsh
+        run: |
+          $Result = .\.github\scripts\Invoke-CopilotWorkflow.ps1 -WorkflowType 'UpdateDocumentation' -Path . -OutputPath ./Docs
+
+          Write-Output "Documentation generation completed"
+          Write-Output "Files generated: $($Result.FilesGenerated)"
+
+      - name: 'Commit Documentation Updates'
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add ./Docs/**
+          git diff --staged --quiet || git commit -m "Auto-update documentation [skip ci]"
+          git push

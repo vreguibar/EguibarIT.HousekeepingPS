@@ -1,7 +1,7 @@
-﻿---
-mode: 'agent'
-tools: ['githubRepo', 'codebase', 'PSScriptAnalyzer', 'Pester', 'PlatyPS']
-description: 'PowerShell Function Template'
+---
+mode: "agent"
+tools: ["githubRepo", "codebase", "PSScriptAnalyzer", "Pester", "PlatyPS"]
+description: "PowerShell Function Template"
 ---
 
 # PowerShell Function Template Prompt
@@ -21,34 +21,36 @@ Generate a PowerShell function that follows our coding standards and best practi
 
 This template is for developing functions in a Windows Server environment (2019-2025) using PowerShell 7+. Functions must:
 
-* Follow the Active Directory tiering model and delegation model.
-* Be secure, idempotent, and scalable (100k+ objects).
-* Support `ShouldProcess`, comment-based help, and Pester testing.
-* Be optimized for large-scale AD/Windows environments (100,000+ objects).
+- Follow the Active Directory tiering model and delegation model.
+- Be secure, idempotent, and scalable (100k+ objects).
+- Support `ShouldProcess`, comment-based help, and Pester testing.
+- Be optimized for large-scale AD/Windows environments (100,000+ objects).
+- Do not define helper/supporting functions inside other functions; create them under `Private/`.
+- Never hardcode Well-Known SIDs; use `$Variables.WellKnownSIDs` and module SID helper functions.
 
 ## 2. Function Requirements
 
-* `{{functionName}}`: The name of the function using approved verb-noun format (e.g., `Get-ADUserProperty`).
-* `{{purpose}}`: One-line summary of function's goal.
-* `{{commonParameters}}`: Specify if `Confirm`, `WhatIf`, `Verbose`, `Debug`, `ErrorAction`, `ErrorVariable`, `WarningAction`, `WarningVariable`, `OutBuffer`, `OutVariable` parameters should be included (e.g., "Confirm,WhatIf").
-* `Target Environment`: Active Directory/Windows Server 2019-2022-2025/PowerShell 7.
-* `{{modules}}`: List of required modules or dependencies (e.g., "ActiveDirectory, Microsoft.Graph.Users").
-* `{{inputType}}`: Type of input the function accepts (e.g., `String`, `PSCustomObject`, etc.).
-* `{{outputType}}`: Type of output the function returns (e.g., `PSCustomObject`, `String`, etc.).
-* `{{functionality}}`: Brief description of the core functionality, including specific AD operations or system interactions.
-* `{{parameters}}`: Details for specific parameters beyond common ones, including:
-  * `name`: Parameter name (PascalCase).
-  * `type`: Data type (e.g., `[string]`, `[int]`, `[System.Management.Automation.PSCredential]`).
-  * `mandatory`: `$true` or `$false`.
-  * `position`: Integer for positional parameters.
-  * `pipeline`: `ValueFromPipeline` or `ValueFromPipelineByPropertyName`.
-  * `description`: Purpose of the parameter.
-  * `validation`: Any `Validate*` attributes (e.g., `ValidateNotNullOrEmpty`, `ValidateSet('Value1', 'Value2')`).
-  * `default`: Default value if not mandatory.
-* `{{examples}}`: One or more example usage scenarios.
-  * `code`: PowerShell code snippet for the example.
-  * `description`: Explanation of what the example does.
-* `{{notes}}`: Any additional notes for the function (e.g., used cmdlets and their modules).
+- `{{functionName}}`: The name of the function using approved verb-noun format (e.g., `Get-ADUserProperty`).
+- `{{purpose}}`: One-line summary of function's goal.
+- `{{commonParameters}}`: Specify if `Confirm`, `WhatIf`, `Verbose`, `Debug`, `ErrorAction`, `ErrorVariable`, `WarningAction`, `WarningVariable`, `OutBuffer`, `OutVariable` parameters should be included (e.g., "Confirm,WhatIf").
+- `Target Environment`: Active Directory/Windows Server 2019-2022-2025/PowerShell 7.
+- `{{modules}}`: List of required modules or dependencies (e.g., "ActiveDirectory, Microsoft.Graph.Users").
+- `{{inputType}}`: Type of input the function accepts (e.g., `String`, `PSCustomObject`, etc.).
+- `{{outputType}}`: Type of output the function returns (e.g., `PSCustomObject`, `String`, etc.).
+- `{{functionality}}`: Brief description of the core functionality, including specific AD operations or system interactions.
+- `{{parameters}}`: Details for specific parameters beyond common ones, including:
+  - `name`: Parameter name (PascalCase).
+  - `type`: Data type (e.g., `[string]`, `[int]`, `[System.Management.Automation.PSCredential]`).
+  - `mandatory`: `$true` or `$false`.
+  - `position`: Integer for positional parameters.
+  - `pipeline`: `ValueFromPipeline` or `ValueFromPipelineByPropertyName`.
+  - `description`: Purpose of the parameter.
+  - `validation`: Any `Validate*` attributes (e.g., `ValidateNotNullOrEmpty`, `ValidateSet('Value1', 'Value2')`).
+  - `default`: Default value if not mandatory.
+- `{{examples}}`: One or more example usage scenarios.
+  - `code`: PowerShell code snippet for the example.
+  - `description`: Explanation of what the example does.
+- `{{notes}}`: Any additional notes for the function (e.g., used cmdlets and their modules).
 
 ## 3. Function Structure
 
@@ -149,9 +151,9 @@ This template is for developing functions in a Windows Server environment (2019-
 
             # Display function header if variables exist
             if ($null -ne $Variables -and
-                $null -ne $Variables.HeaderHousekeeping) {
+                $null -ne $Variables.HeaderDelegation) {
 
-                $txt = ($Variables.HeaderHousekeeping -f
+                $txt = ($Variables.HeaderDelegation -f
                     (Get-Date).ToString('dd/MMM/yyyy'),
                     $MyInvocation.Mycommand,
                     (Get-FunctionDisplay -Hashtable $PsBoundParameters -Verbose:$False)
@@ -209,9 +211,9 @@ This template is for developing functions in a Windows Server environment (2019-
 
             # Display function footer if variables exist
             if ($null -ne $Variables -and
-                $null -ne $Variables.FooterHousekeeping) {
+                $null -ne $Variables.FooterDelegation) {
 
-                $txt = ($Variables.FooterHousekeeping -f $MyInvocation.InvocationName,
+                $txt = ($Variables.FooterDelegation -f $MyInvocation.InvocationName,
                     'processing XXXXX XXXXX & XXXXX.'
                 )
                 Write-Verbose -Message $txt
@@ -222,29 +224,29 @@ This template is for developing functions in a Windows Server environment (2019-
 
 ## 4. Performance Requirements
 
-* Support batch processing of multiple objects simultaneously.
-* Minimize redundant queries to AD (cache results when appropriate).
-* Use efficient filtering with LDAP filters at source rather than client-side filtering.
-* Implement appropriate pagination for large result sets.
-* Follow the single-responsibility principle.
-* Use splatting for better readability and maintainability.
-* Use `Write-Progress` for long-running operations to provide user feedback.
+- Support batch processing of multiple objects simultaneously.
+- Minimize redundant queries to AD (cache results when appropriate).
+- Use efficient filtering with LDAP filters at source rather than client-side filtering.
+- Implement appropriate pagination for large result sets.
+- Follow the single-responsibility principle.
+- Use splatting for better readability and maintainability.
+- Use `Write-Progress` for long-running operations to provide user feedback.
 
 ## 5. Security Requirements
 
-* Never store credentials or sensitive data in plain text.
-* Use SecureString for password parameters.
-* Implement the least privilege principle.
-* Sanitize all user input before using it in queries.
-* Avoid using Invoke-Expression with user-supplied input.
-* Use credential parameters with proper validation.
-* Use [System.Management.Automation.PSCredential] for any user/pass input.
-* Consider Get-Credential guidance when used interactively.
+- Never store credentials or sensitive data in plain text.
+- Use SecureString for password parameters.
+- Implement the least privilege principle.
+- Sanitize all user input before using it in queries.
+- Avoid using Invoke-Expression with user-supplied input.
+- Use credential parameters with proper validation.
+- Use [System.Management.Automation.PSCredential] for any user/pass input.
+- Consider Get-Credential guidance when used interactively.
 
 ## 6. Testing Requirements
 
-* Include Pester test files with naming convention [FunctionName].Tests.ps1.
-* Cover parameter validation, functionality, error handling, edge cases.
-* Mock external dependencies for independent testing.
-* Test pipeline input scenarios.
-* Test ShouldProcess functionality where implemented.
+- Include Pester test files with naming convention [FunctionName].Tests.ps1.
+- Cover parameter validation, functionality, error handling, edge cases.
+- Mock external dependencies for independent testing.
+- Test pipeline input scenarios.
+- Test ShouldProcess functionality where implemented.

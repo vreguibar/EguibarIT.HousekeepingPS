@@ -57,6 +57,11 @@
             "name": "DistinguishedName",
             "pattern": "CN=(?:[^,]+),(?:OU=[^,]+,)*DC=[^,]+(?:,DC=[^,]+)*",
             "description": "Distinguished name format in Active Directory"
+        },
+        {
+            "name": "CheckDomainConnectivity",
+            "description": "Validates connection to domain controller",
+            "template": "# Test DC connectivity\nTest-Connection -ComputerName $DomainController -Count 2 -Quiet"
         }
     ],
     "snippets": [
@@ -74,6 +79,129 @@
             "name": "LDAP-Filter-Example",
             "code": "Get-ADObject -LDAPFilter '(&(objectClass=user)(objectCategory=person)(samAccountName=$samAccountName))' -Server $DomainController",
             "description": "LDAP filter example for finding users"
+        },
+        {
+            "name": "New-ADGroupExample",
+            "code": "New-ADGroup -Name '$groupName' -GroupScope Universal -Path '$ouPath' -Description '$description' -Server $DomainController",
+            "description": "Create new AD group"
+        },
+        {
+            "name": "Set-PrivilegedUsersHousekeepingExample",
+            "code": "Set-PrivilegedUsersHousekeeping -Identity '$samAccountName' -Server $DomainController",
+            "parameters": {
+                "Identity": "Identity of the group to which members will be added",
+                "Members": "Array of members to add to the group",
+                "Server": "Domain controller to connect to"
+            },
+            "description": "Add group membership with enhanced control and reporting"
+        },
+        {
+            "name": "Import-MyModuleExample",
+            "code": "Import-MyModule -Name 'MyModule' -Force -Global -NoClobber -SkipEditionCheck",
+            "parameters": {
+                "Name": "Name of the module to import",
+                "Force": "Flag to force import even if already loaded",
+                "Global": "Flag to import module globally",
+                "NoClobber": "Flag to prevent overwriting existing commands",
+                "SkipEditionCheck": "Flag to skip edition check"
+            },
+            "description": "Import a custom PowerShell module with specific options"
+        },
+        {
+            "name": "New-AdDelegatedGroupExample",
+            "code": "New-AdDelegatedGroup -Name '$delegatedGroupName' -GroupCategory Security -GroupScope Global -DisplayName $GroupDisplayName -Path '$ouPath' -Description 'Delegated group for $delegationPurpose' -Server $DomainController -ProtectFromAccidentalDeletion -RemoveAuthUsers",
+            "parameters": {
+                "Name": "Name of the delegated group",
+                "GroupCategory": "Category of the group (Security or Distribution)",
+                "GroupScope": "Scope of the group (Global, Universal, or DomainLocal)",
+                "DisplayName": "Display name for the group",
+                "Path": "Organizational Unit path where the group will be created",
+                "Description": "Description of the group",
+                "Server": "Domain controller to connect to",
+                "ProtectFromAccidentalDeletion": "Flag to protect the group from accidental deletion",
+                "RemoveAuthUsers": "Flag to remove authenticated users from the group"
+            },
+            "description": "Create new AD group according to the Delegation Model"
+        },
+        {
+            "name": "New-DelegateAdGpoExample",
+            "code": "New-DelegateAdGpo -gpoDescription $GpoDescription -gpoScope $GpoScope -gpoLinkPath $OuDN -GpoAdmin $GpoAdminGroup -gpoBackupID $GpoBackupId -gpoBackupPath $GpoBackupPath",
+            "parameters": {
+                "gpoDescription": "Description of the GPO",
+                "gpoScope": "Scope of the GPO (e.g., OU, Domain)",
+                "gpoLinkPath": "Path where the GPO will be linked",
+                "GpoAdmin": "Group that will administer the GPO",
+                "gpoBackupID": "ID for GPO backup",
+                "gpoBackupPath": "Path where the GPO backup will be stored"
+            },
+            "description": "Create and delegate a GPO according to the Delegation Model"
+        },
+        {
+            "name": "New-DelegateAdOUExample",
+            "code": "New-DelegateAdOU -ouName $OuName -ouPath $OuPath -ouDescription $OuDescription -CleanACL",
+            "parameters": {
+                "ouName": "Name of the Organizational Unit",
+                "ouPath": "Path where the OU will be created",
+                "ouDescription": "Description of the OU",
+                "CleanACL": "Flag to clean existing ACLs before applying new permissions"
+            },
+            "description": "Create and delegate an OU according to the Delegation Model"
+        },
+        {
+            "name": "Set-AdAclDelegateComputerAdminExample",
+            "code": "Set-AdAclDelegateComputerAdmin -Group $GroupName -LDAPPath $OuPath",
+            "parameters": {
+                "Group": "Name of the group to delegate permissions to",
+                "LDAPPath": "LDAP path of the OU or container where permissions will be set"
+            },
+            "description": "Delegate computer administration permissions according to the Delegation Model"
+        },
+        {
+            "name": "Set-AdAclDelegateGalAdminExample",
+            "code": "Set-AdAclDelegateGalAdmin -Group $GroupName -LDAPPath $OuPath",
+            "parameters": {
+                "Group": "Name of the group to delegate permissions to",
+                "LDAPPath": "LDAP path of the OU or container where permissions will be set"
+            },
+            "description": "Delegate Global Address List administration permissions according to the Delegation Model"
+        },
+        {
+            "name":"Set-AdAclDelegateUserAdminExample",
+            "code": "Set-AdAclDelegateComputerAdmin -Group $GroupName -LDAPPath $OuPath",
+            "parameters": {
+                "Group": "Name of the group to delegate permissions to",
+                "LDAPPath": "LDAP path of the OU or container where permissions will be set"
+            },
+            "description": "Delegate user administration permissions according to the Delegation Model"
+        },
+        {
+            "name": "Set-AdAclLapsExample",
+            "code": "Set-AdAclLaps -ResetGroup $ResetGroup -ReadGroup $ReadGroup -LDAPPath $OuPath",
+            "parameters": {
+                "ResetGroup": "Name of the group that can reset LAPS passwords",
+                "ReadGroup": "Name of the group that can read LAPS passwords",
+                "LDAPPath": "LDAP path of the OU or container where permissions will be set"
+            },
+            "description": "Set Local Administrator Password Solution (LAPS) permissions according to the Delegation Model"
+        },
+        {
+            "name":"Start-AdCleanOuExample",
+            "code": "Start-AdCleanOU -LDAPPath $OuPath -RemoveAuthenticatedUsers -RemoveUnknownSIDs",
+            "parameters": {
+                "LDAPPath": "LDAP path of the OU to clean",
+                "RemoveAuthenticatedUsers": "Flag to remove authenticated users from the OU",
+                "RemoveUnknownSIDs": "Flag to remove unknown SIDs from the OU"
+            },
+            "description": "Start cleaning an OU according to the Delegation Model"
+        },
+        {
+            "name":"TestRegistryValueExample",
+            "code": "Test-RegistryValue -Path 'HKLM:\\Software\\Policies\\Microsoft\\Windows\\System' -Value 1",
+            "parameters": {
+                "Path": "Registry path to check",
+                "Value": "Value to check for existence"
+            },
+            "description": "Test if a specific registry value exists"
         }
     ]
 }

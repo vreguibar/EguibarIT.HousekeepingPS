@@ -1,0 +1,194 @@
+{
+  "name": "EguibarIT.HousekeepingPS Module Architecture",
+  "version": "1.0.0",
+  "description": "Module structure definitions and architectural patterns for the EguibarIT.HousekeepingPS Active Directory housekeeping framework",
+
+  "moduleStructure": {
+    "rootFiles": {
+      "manifest": "EguibarIT.HousekeepingPS.psd1",
+      "module": "EguibarIT.HousekeepingPS.psm1", 
+      "configuration": "Config.xml",
+      "license": "LICENSE",
+      "readme": "README.md"
+    },
+    "directories": {
+      "classes": {
+        "path": "Classes/",
+        "description": "C# class definitions (loaded via Add-Type)",
+        "files": ["Class.Events.cs", "Class.LoadCSharpFiles.ps1"]
+      },
+      "enums": {
+        "path": "Enums/",
+        "description": "Module-wide variables and constants initialization",
+        "files": ["Enum.Constants.ps1", "Enum.Variables.ps1", "Enum.WellKnownSids.ps1"]
+      },
+      "private": {
+        "path": "Private/",
+        "description": "Internal helper functions (validation, utilities)",
+        "loadOrder": "beforePublic"
+      },
+      "public": {
+        "path": "Public/",
+        "description": "Exported Active Directory and Windows housekeeping functions",
+        "loadOrder": "afterPrivate"
+      },
+      "tests": {
+        "path": "Tests/",
+        "description": "Pester tests following {Function}.Tests.ps1 pattern"
+      },
+      "docs": {
+        "path": "Docs/",
+        "description": "Module documentation and help files"
+      },
+      "examples": {
+        "path": "Example/",
+        "description": "Usage examples and sample scripts"
+      }
+    }
+  },
+
+  "tierArchitecture": {
+    "description": "Microsoft's three-tier administrative model implementation",
+    "tiers": {
+      "tier0": {
+        "name": "Domain Controllers",
+        "description": "Critical infrastructure, Domain/Enterprise Admins",
+        "suffix": "T0",
+        "ouLocation": "OU=Domain Controllers,DC=domain,DC=com",
+        "functions": ["New-Tier0*", "Set-AdAcl*Admin"]
+      },
+      "tier1": {
+        "name": "Server Administrators", 
+        "description": "Infrastructure services, server management",
+        "suffix": "T1",
+        "ouLocation": "OU=Servers,DC=domain,DC=com",
+        "functions": ["New-Tier1*"]
+      },
+      "tier2": {
+        "name": "Workstation Administrators",
+        "description": "Standard users, workstation management",
+        "suffix": "T2", 
+        "ouLocation": "OU=Sites,DC=domain,DC=com",
+        "functions": ["New-Tier2*"]
+      }
+    }
+  },
+
+  "namingConventions": {
+    "groups": {
+      "domainLocal": {
+        "prefix": "SL_",
+        "description": "Domain Local groups"
+      },
+      "global": {
+        "prefix": "SG_",
+        "description": "Global groups"
+      },
+      "universal": {
+        "prefix": "SU_",
+        "description": "Universal groups"
+      }
+    },
+    "delimiter": "_",
+    "tierSuffixes": {
+      "tier0": "T0",
+      "tier1": "T1", 
+      "tier2": "T2"
+    }
+  },
+
+  "moduleInitialization": {
+    "variables": {
+      "name": "$Variables",
+      "type": "hashtable",
+      "initFunction": "Initialize-ModuleVariable",
+      "properties": {
+        "AdDN": "Active Directory DistinguishedName",
+        "defaultNamingContext": "Default Naming Context",
+        "configurationNamingContext": "Configuration Naming Context", 
+        "DnsFqdn": "Current DNS domain name",
+        "GuidMap": "Schema mappings (ClassSchema/AttributeSchema → GUID)",
+        "ExtendedRightsMap": "Extended rights → GUID mappings",
+        "WellKnownSIDs": "Well-known SIDs collection",
+        "Header": "Function header template",
+        "Footer": "Function footer template"
+      }
+    },
+    "constants": {
+      "name": "$Constants",
+      "type": "hashtable",
+      "mode": "readOnly",
+      "properties": {
+        "DnRegEx": "Distinguished Name regex pattern",
+        "guidNull": "Null GUID constant"
+      }
+    }
+  },
+
+  "xmlConfiguration": {
+    "file": "Config.xml",
+    "structure": {
+      "namingConventions": {
+        "path": "N.NC",
+        "properties": [
+          "LocalDomainGroupPreffix",
+          "GlobalGroupPreffix", 
+          "UniversalGroupPreffix",
+          "Delimiter",
+          "AdminAccSufix0",
+          "AdminAccSufix1", 
+          "AdminAccSufix2"
+        ]
+      },
+      "organizationalUnits": {
+        "administration": "N.Administration",
+        "servers": "N.Servers",
+        "sites": "N.Sites"
+      }
+    }
+  },
+
+  "delegationModel": {
+    "patterns": {
+      "delegation": {
+        "prefix": "Set-AdAcl",
+        "description": "Functions that implement specific delegation scenarios",
+        "principle": "leastPrivilege"
+      },
+      "creation": {
+        "prefix": "New-",
+        "description": "Functions that create AD objects and structures"
+      }
+    },
+    "validation": {
+      "helpers": [
+        "Test-IsValidDN",
+        "Test-IsValidSID", 
+        "Test-IsValidGUID",
+        "Get-AdObjectType"
+      ]
+    }
+  },
+
+  "dependencies": {
+    "required": [
+      "ActiveDirectory"
+    ],
+    "optional": [
+      "GroupPolicy",
+      "Exchange",
+      "PKI",
+      "DHCP"
+    ]
+  },
+
+  "eventLogging": {
+    "configuration": {
+      "logName": "EguibarIT-Events",
+      "source": "EguibarIT-PowerShellModule", 
+      "maximumKilobytes": 16384,
+      "retentionDays": 30
+    },
+    "initFunction": "Initialize-EventLogging"
+  }
+}

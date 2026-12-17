@@ -1,6 +1,114 @@
-﻿# Advanced PowerShell Code Generation Patterns
+﻿---
+applyTo: "**"
+---
+
+# Advanced PowerShell Code Generation Patterns
 
 This document provides sophisticated patterns for GitHub Copilot to generate more intelligent and context-aware PowerShell code.
+
+## 📦 Module Variable Usage Pattern
+
+The module initializes `$Variables` and `$Constants` at import time. These are available in every function scope. **Copilot must use them directly — never create a local copy.**
+
+```powershell
+# CORRECT — inline reference to the module variable
+[string]$AdminSDHolderDN = ('CN=AdminSDHolder,CN=System,{0}' -f $Variables.AdDN)
+Write-Verbose -Message ('Domain: {0}' -f $Variables.DnsFqdn)
+if ($Constants.SidRegEx.IsMatch($IdentityRef)) { ... }
+
+# WRONG — pointless local alias
+[string]$DomainDN   = $Variables.AdDN      # DO NOT
+[string]$DomainName = $Variables.DnsFqdn   # DO NOT
+
+# EXCEPTION — local var is correct when it holds a conditional/computed value
+[string]$EffectiveBase = $Variables.AdDN   # initialised from module var…
+if ($PSBoundParameters.ContainsKey('SearchBase')) {
+    $EffectiveBase = $SearchBase           # …but may be overridden by caller
+} #end if
+```
+
+| Module variable             | Type        | Content                  |
+| --------------------------- | ----------- | ------------------------ |
+| `$Variables.AdDN`           | `string`    | Domain DistinguishedName |
+| `$Variables.DnsFqdn`        | `string`    | Domain DNS FQDN          |
+| `$Variables.WellKnownSIDs`  | `hashtable` | SID → name map           |
+| `$Variables.HeaderSecurity` | `string`    | Standard function header |
+| `$Variables.FooterSecurity` | `string`    | Standard function footer |
+| `$Constants.SidRegEx`       | `Regex`     | Compiled SID pattern     |
+| `$Constants.DnRegEx`        | `Regex`     | Compiled DN pattern      |
+| `$Constants.GuidRegEx`      | `Regex`     | Compiled GUID pattern    |
+| `$Constants.EmailRegEx`     | `Regex`     | Compiled email pattern   |
+
+**Regex `Compiled` flag — mandatory for module-level constants.** All `[Regex]` instances stored in `$Constants` must combine `IgnoreCase` with `Compiled` using `-bor`:
+
+```powershell
+# CORRECT — JIT-compiles the pattern at load time; much faster for repeated calls
+[RegEx]::new('^S-1-...', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase -bor
+                          [System.Text.RegularExpressions.RegexOptions]::Compiled)
+
+# WRONG — interpreted on every call
+[RegEx]::new('^S-1-...', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+```
+
+Do **not** add `Compiled` to throwaway local regex objects — compile cost exceeds benefit for single-use patterns.
+
+## 🗂️ Splatting Pattern (Mandatory)
+
+Every cmdlet call with more than one parameter line must use `$SplatParams`. Backtick (`` ` ``) line continuation is **forbidden**.
+
+- Declare `$SplatParams = $null` in the `begin` block Variables Definition section.
+- Reassign `$SplatParams` for each new call; never create `$Splat1`, `$Splat2`.
+- **Anti-pattern — do not pre-allocate a case-insensitive hashtable for `$Splat` when it will immediately be overwritten.** The allocation is wasted:
+
+  ```powershell
+  # WRONG — allocates OrdinalIgnoreCase hashtable, then discards it on the next line
+  [hashtable]$Splat = [hashtable]::New([StringComparer]::OrdinalIgnoreCase)
+  $Splat = @{ Identity = $Name; ErrorAction = 'Stop' }
+
+  # CORRECT — declare with empty literal; the assignment below provides the actual content
+  [hashtable]$Splat = @{}
+  $Splat = @{ Identity = $Name; ErrorAction = 'Stop' }
+  ```
+
+  Use `[hashtable]::New([StringComparer]::OrdinalIgnoreCase)` only for **long-lived lookup tables** that must survive many key lookups (e.g., `$GuidMap`, `$ExtendedRightsMap`).
+
+```powershell
+begin {
+    ...
+    ##############################
+    # Variables Definition
+    $SplatParams = $null
+    ...
+} #end begin
+
+process {
+    $SplatParams = @{
+        Identity    = $GroupName
+        Recursive   = $true
+        ErrorAction = 'Stop'
+    }
+    $Members = Get-ADGroupMember @SplatParams
+
+    $SplatParams = @{
+        Activity        = 'Audit Progress'
+        Status          = 'Phase 1/3: Collecting members'
+        PercentComplete = 10
+    }
+    Write-Progress @SplatParams
+} #end process
+```
+
+## 🗃️ Collection Type Selection
+
+| Use case                         | Type                   | Example                                                                |
+| -------------------------------- | ---------------------- | ---------------------------------------------------------------------- |
+| Audit findings / result objects  | `List[PSCustomObject]` | `$Findings = [System.Collections.Generic.List[PSCustomObject]]::new()` |
+| String lists (names, paths, DNs) | `List[string]`         | `$DCList = [System.Collections.Generic.List[string]]::new()`           |
+| WinEvent / heterogeneous objects | `List[object]`         | `$Events = [System.Collections.Generic.List[object]]::new()`           |
+| Unique items (membership checks) | `HashSet[string]`      | `$Seen = [System.Collections.Generic.HashSet[string]]::new(...)`       |
+| Fixed-size known set             | `@()` array            | `[string[]]$Groups = @('Domain Admins','Schema Admins')`               |
+
+`[System.Collections.ArrayList]` is **deprecated** — do not write new code using it.
 
 ## 🧠 Intelligent Function Analysis
 
@@ -18,6 +126,7 @@ responses:
     - "Consider breaking this function into smaller, focused functions"
     - "This function might benefit from extracting helper functions"
     - "Consider using parameter sets to simplify the interface"
+        - "Do not define helper functions inside other functions; create them under Private/"
 ```
 
 ### Context-Aware Suggestions
@@ -91,6 +200,9 @@ try {
 
 ```powershell
 # When generating security-related functions, Copilot should:
+
+# 0. Avoid hardcoded SID literals
+#    Use $Variables.WellKnownSIDs for lookup and module SID helpers for validation.
 
 # 1. Always validate principals
 param(

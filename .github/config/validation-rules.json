@@ -1,0 +1,242 @@
+{
+  "name": "EguibarIT.HousekeepingPS Validation Rules",
+  "version": "1.0.0",
+  "description": "Parameter validation patterns and security principal validation rules for the `EguibarIT.HousekeepingPS` module",
+
+  "parameterValidation": {
+    "attributes": {
+      "mandatory": {
+        "syntax": "[Parameter(Mandatory = $true)]",
+        "usage": "required parameters"
+      },
+      "allowNull": {
+        "syntax": "[AllowNull()]",
+        "usage": "parameters accepting null values"
+      },
+      "allowEmptyString": {
+        "syntax": "[AllowEmptyString()]", 
+        "usage": "parameters accepting empty strings"
+      },
+      "allowEmptyCollection": {
+        "syntax": "[AllowEmptyCollection()]",
+        "usage": "parameters accepting empty arrays/collections"
+      },
+      "validateNotNullOrEmpty": {
+        "syntax": "[ValidateNotNullOrEmpty()]",
+        "usage": "prevent null or empty values"
+      },
+      "validateSet": {
+        "syntax": "[ValidateSet('Value1', 'Value2')]",
+        "usage": "limit to specific values"
+      },
+      "validatePattern": {
+        "syntax": "[ValidatePattern('^[A-Za-z]+$')]",
+        "usage": "regex pattern matching"
+      },
+      "validateRange": {
+        "syntax": "[ValidateRange(1, 100)]",
+        "usage": "numerical ranges"
+      },
+      "validateLength": {
+        "syntax": "[ValidateLength(1, 50)]",
+        "usage": "string length constraints"
+      },
+      "validateCount": {
+        "syntax": "[ValidateCount(1, 10)]",
+        "usage": "collection size constraints"
+      },
+      "validateScript": {
+        "syntax": "[ValidateScript({ condition })]",
+        "usage": "custom validation logic"
+      }
+    },
+    
+    "pipelineSupport": {
+      "valueFromPipeline": {
+        "syntax": "[Parameter(ValueFromPipeline = $true)]",
+        "usage": "accept piped objects"
+      },
+      "valueFromPipelineByPropertyName": {
+        "syntax": "[Parameter(ValueFromPipelineByPropertyName = $true)]",
+        "usage": "bind to object properties"
+      },
+      "valueFromRemainingArguments": {
+        "syntax": "[Parameter(ValueFromRemainingArguments = $true)]",
+        "usage": "capture remaining arguments"
+      }
+    }
+  },
+
+  "securityPrincipalValidation": {
+    "distinguishedName": {
+      "pattern": "^(?:(?:CN|OU|DC)=[^,]+,)*(?:(?:CN|OU|DC)=[^,]+)$",
+      "function": "Test-IsValidDN",
+      "examples": [
+        "CN=User,OU=Users,DC=EguibarIT,DC=com",
+        "OU=Groups,DC=EguibarIT,DC=com"
+      ],
+      "validationScript": {
+        "syntax": "[ValidateScript({ Test-IsValidDN -ObjectDN $_ })]",
+        "errorMessage": "Distinguished Name provided is not valid! Please check format."
+      }
+    },
+    
+    "securityIdentifier": {
+      "pattern": "^S-1-[0-59]-\\d+(-\\d+)*$",
+      "function": "Test-IsValidSID", 
+      "examples": [
+        "S-1-5-21-1234567890-1234567890-1234567890-500",
+        "S-1-5-32-544"
+      ],
+      "validationScript": {
+        "syntax": "[ValidateScript({ Test-IsValidSID -ObjectSid $_ })]",
+        "errorMessage": "Security Identifier (SID) provided is not valid! Please check format."
+      }
+    },
+    
+    "guid": {
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+      "function": "Test-IsValidGUID",
+      "examples": [
+        "12345678-1234-1234-1234-123456789abc",
+        "00000000-0000-0000-0000-000000000000"
+      ],
+      "validationScript": {
+        "syntax": "[ValidateScript({ Test-IsValidGUID -ObjectGUID $_ })]",
+        "errorMessage": "GUID provided is not valid! Please check format."
+      }
+    },
+    
+    "samAccountName": {
+      "pattern": "^[^\"\\[\\]:;|=,+*?<>/@\\\\]+$",
+      "maxLength": 20,
+      "examples": [
+        "jsmith",
+        "admin.account"
+      ],
+      "validationScript": {
+        "syntax": "[ValidatePattern('^[^\"\\[\\]:;|=,+*?<>/@\\\\]+$')]",
+        "errorMessage": "SAM Account Name contains invalid characters."
+      }
+    }
+  },
+
+  "activeDirectoryValidation": {
+    "objectExistence": {
+      "function": "Test-ADObjectExists",
+      "description": "Verify AD object exists before operations",
+      "example": {
+        "syntax": "[ValidateScript({ Test-ADObjectExists -Identity $_ })]",
+        "errorMessage": "Active Directory object not found."
+      }
+    },
+    
+    "objectType": {
+      "function": "Get-AdObjectType",
+      "description": "Determine and validate AD object type",
+      "supportedTypes": [
+        "user",
+        "group", 
+        "computer",
+        "organizationalUnit",
+        "contact"
+      ]
+    }
+  },
+
+  "tierModelValidation": {
+    "tierBoundaries": {
+      "description": "Validate operations respect tier model boundaries",
+      "rules": {
+        "tier0": {
+          "description": "Domain Controllers and critical infrastructure",
+          "restrictions": [
+            "No cross-tier logons",
+            "Restricted administrative access",
+            "No workstation administration"
+          ]
+        },
+        "tier1": {
+          "description": "Server administrators",
+          "restrictions": [
+            "No domain controller access",
+            "Limited workstation access"
+          ]
+        },
+        "tier2": {
+          "description": "Workstation administrators", 
+          "restrictions": [
+            "No server or domain controller access"
+          ]
+        }
+      }
+    }
+  },
+
+  "wellKnownSids": {
+    "usage": "$Variables.WellKnownSIDs",
+    "structure": "ordered hashtable",
+    "keyLookup": "$Variables.WellKnownSIDs['S-1-5-11']",
+    "valueLookup": "$Variables.WellKnownSIDs.keys.where{$Variables.WellKnownSIDs[$_] -eq 'authenticated users'}",
+    "commonSids": {
+      "S-1-5-11": "Authenticated Users",
+      "S-1-5-32-544": "Administrators",
+      "S-1-5-32-545": "Users",
+      "S-1-5-32-547": "Power Users"
+    }
+  },
+
+  "validationHelpers": {
+    "conversionFunctions": {
+      "convertIdentityToSID": {
+        "function": "Convert-ADIdentityToSID",
+        "description": "Convert various identity formats to SID",
+        "inputs": ["DN", "GUID", "sAMAccountName"],
+        "output": "SID string"
+      }
+    },
+    
+    "multiFormatValidation": {
+      "description": "Accept multiple identity formats",
+      "pattern": {
+        "parameterAlias": "[Alias('DN', 'DistinguishedName', 'SID', 'GUID')]",
+        "validation": "cascading validation functions"
+      }
+    }
+  },
+
+  "errorMessages": {
+    "template": {
+      "format": "{0} provided is not valid! Please check format.",
+      "contextual": true,
+      "helpful": true
+    },
+    "common": {
+      "invalidDN": "Distinguished Name provided is not valid! Please check format.",
+      "invalidSID": "Security Identifier (SID) provided is not valid! Please check format.",
+      "invalidGUID": "GUID provided is not valid! Please check format.",
+      "objectNotFound": "Active Directory object not found: {0}",
+      "accessDenied": "Access denied when querying: {0}",
+      "tierViolation": "Operation violates tier model security boundaries"
+    }
+  },
+
+  "bestPractices": {
+    "validationOrder": [
+      "format validation",
+      "existence check",
+      "permission validation",
+      "tier model compliance"
+    ],
+    "errorHandling": {
+      "specific": "catch specific AD exceptions",
+      "meaningful": "provide actionable error messages",
+      "logging": "log validation failures for audit"
+    },
+    "performance": {
+      "cache": "cache validation results when appropriate",
+      "early": "validate early in function execution",
+      "batch": "batch validation for multiple objects"
+    }
+  }
+}

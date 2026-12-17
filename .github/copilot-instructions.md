@@ -24,6 +24,9 @@ This file provides specific instructions for GitHub Copilot when assisting with 
 * Provide multiple alternative implementations where appropriate and highlight their trade-offs.
 * Prefer composable, testable helper functions over large monolithic blocks.
 * When encountering ambiguous requirements, offer a few implementation strategies with pros/cons.
+* Do not define helper/support functions inside other functions; create them under `Private/` with full help.
+* Never hardcode Well-Known SIDs; use `$Variables.WellKnownSIDs` and existing SID helper functions.
+* Prefer existing identity helpers (`Test-IsValidSID`, `Get-AdObjectType`, `Get-AdWellKnownSID`) over direct AD cmdlets when resolving identities.
 
 ## 2. PowerShell Coding Directives
 
@@ -38,13 +41,14 @@ This file provides specific instructions for GitHub Copilot when assisting with 
 * Implement proper parameter validation using `[Validate*()]` attributes and ensure full pipeline support (`ValueFromPipeline`, `ValueFromPipelineByPropertyName`).
 * Use `Write-Verbose` for general operation logging and `Write-Debug` for debugging information.
 * Add appropriate verbose, debug, warning, and error messages where it corresponds.
-* Add appropriate progress messages using `Write-Progress` for long-running operations.
+* Add appropiate progress messages using `Write-Progress` for long-running operations.
 * Use `PSDefaultValue` for default parameter values, including help messages.
 * Follow the Active Directory tiering model and security best practices.
 * Optimize code for large-scale environments (100,000+ objects).
 * Never use `Invoke-Expression`.
 * Never hardcode credentials or tokens.
 * Use `[PSCredential]` for any user-sensitive input.
+* Use module-level well-known SID mappings instead of embedding SID literals in functions.
 
 ## 3. References
 
@@ -55,8 +59,9 @@ This file provides specific instructions for GitHub Copilot when assisting with 
 * [PowerShell Function Template Prompt](./prompts/PowerShell-Function-Template.prompt.md)
 * [Pester Test Template Prompt](./prompts/test-template.prompt.md)
 * [AD Operations Quick Reference](./references/AD-Operations-QuickRef.instructions.md)
-* [Copilot Advanced Patterns](./references/copilot-advanced-patterns.instructions.md)
-* [Copilot Automation Examples](./references/Copilot-Automation-Examples.instructions.md)
-* [Security Principal Validation Quick Reference](./references/Security-Principal-Validation.instructions.md)
+* [Copilot Advanced Patterns](./instructions/copilot-advanced-patterns.instructions.md)
+* [Copilot Automation Examples](./instructions/Copilot-Automation-Examples.instructions.md)
+* [Security Principal Validation Quick Reference](./instructions/Security-Principal-Validation.instructions.md)
+* [Quick Reference Guide](./references/quick-reference.md)
 * [Function Template](./templates/function-template.ps1)
 * [Function Test Template](./templates/function-test-template.ps1)

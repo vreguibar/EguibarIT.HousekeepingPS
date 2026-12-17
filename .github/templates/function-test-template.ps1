@@ -1,127 +1,88 @@
-﻿BeforeAll {
-    # Module import and setup
-    $ModuleName = 'EguibarIT.HousekeepingPS'
-    $FunctionName = 'FUNCTIONNAME'
-    $PathToManifest = [System.IO.Path]::Combine('..', '..', $ModuleName, "$ModuleName.psd1")
+$FunctionName = '{{functionName}}'
 
+BeforeAll {
+    $ModuleName = 'EguibarIT'
+    $PathToManifest = [System.IO.Path]::Combine('..', '..', "$ModuleName.psd1")
     Import-Module -Name $PathToManifest -Force
 
-    # Define test variables
     $TestDN = 'CN=TestUser,OU=Users,DC=EguibarIT,DC=local'
-
-    # Mock dependencies
-    Mock -CommandName Get-ADObject -MockWith {
-        # Return a mock object based on the parameters
-        if ($Identity -eq $TestDN) {
-            return [PSCustomObject]@{
-                DistinguishedName = $TestDN
-                ObjectClass       = 'user'
-                Name              = 'TestUser'
-                ObjectGUID        = [Guid]::NewGuid()
-            }
-        } else {
-            throw [Microsoft.ActiveDirectory.Management.ADIdentityNotFoundException]::new()
-        }
-    }
 }
 
-Describe 'FUNCTIONNAME' {
-    Context 'Parameter Validation' {
-        BeforeAll {
+Describe $FunctionName {
+    Context 'Parameter validation' {
+        It 'Has mandatory Identity parameter' {
             $Command = Get-Command -Name $FunctionName
+            $Command | Should -HaveParameter -ParameterName 'Identity' -Mandatory
         }
 
-        It 'Should have the correct parameter attributes' {
-            $Command | Should -HaveParameter -ParameterName 'Identity' -Mandatory
+        It 'Accepts pipeline input when expected' {
+            $Command = Get-Command -Name $FunctionName
             $Command.Parameters['Identity'].Attributes.ValueFromPipeline | Should -BeTrue
             $Command.Parameters['Identity'].Attributes.ValueFromPipelineByPropertyName | Should -BeTrue
         }
+    } #end Context
 
-        It 'Should validate input parameters' {
-            { $FunctionName -Identity '' } | Should -Throw
-            { $FunctionName -Identity $null } | Should -Throw
+    Context 'Function behavior' {
+        BeforeEach {
+            Mock -CommandName Get-ADObject -MockWith {
+                [PSCustomObject]@{
+                    DistinguishedName = $TestDN
+                    ObjectClass       = 'user'
+                    Name              = 'TestUser'
+                }
+            }
         }
 
-        It 'Should accept pipeline input' {
-            $testInput = [PSCustomObject]@{ Identity = $TestDN }
-            { $testInput | & $FunctionName } | Should -Not -Throw
-        }
-    }
-
-    Context 'Function Documentation' {
-        BeforeAll {
-            $Help = Get-Help -Name $FunctionName -Full
-        }
-
-        It 'Should have proper help documentation' {
-            $Help.Synopsis | Should -Not -BeNullOrEmpty
-            $Help.Description | Should -Not -BeNullOrEmpty
-            $Help.Examples.Count | Should -BeGreaterThan 0
-        }
-    }
-
-    Context 'Functionality' {
-        It 'Should return the correct object when a valid identity is provided' {
+        It 'Returns data for valid identity' {
             $Result = & $FunctionName -Identity $TestDN -PassThru
-            $Result.Identity | Should -Be $TestDN
-            $Result.Success | Should -Be $true
-            $Result.Object | Should -Not -BeNullOrEmpty
+            $Result | Should -Not -BeNullOrEmpty
         }
 
-        It 'Should use ShouldProcess when required' {
+        It 'Honors WhatIf for state-changing operations' {
             & $FunctionName -Identity $TestDN -WhatIf
             Should -Invoke -CommandName Get-ADObject -Times 0
         }
-    }
+    } #end Context
 
-    Context 'Error Handling' {
-        It 'Should handle non-existent identities correctly' {
-            $NonExistentDN = 'CN=NonExistent,OU=Users,DC=EguibarIT,DC=local'
-            $Result = & $FunctionName -Identity $NonExistentDN -PassThru -ErrorAction SilentlyContinue
-            $Result.Identity | Should -Be $NonExistentDN
-            $Result.Success | Should -Be $false
-            $Result.Error | Should -Be 'Identity not found'
-        }
-
-        It 'Should handle AD object not found' {
+    Context 'Error handling' {
+        It 'Handles AD identity not found' {
             Mock -CommandName Get-ADObject -MockWith {
                 throw [Microsoft.ActiveDirectory.Management.ADIdentityNotFoundException]::new()
             }
 
-            & $FunctionName -Identity $TestDN -ErrorAction SilentlyContinue
-            Should -Invoke -CommandName Write-Warning
+            { & $FunctionName -Identity $TestDN -ErrorAction SilentlyContinue } | Should -Not -Throw
         }
+    } #end Context
 
-        It 'Should handle general errors appropriately' {
+    Context 'Pipeline scenarios' {
+        It 'Processes pipeline object input' {
             Mock -CommandName Get-ADObject -MockWith {
-                throw 'General error'
+                [PSCustomObject]@{
+                    DistinguishedName = $TestDN
+                    ObjectClass       = 'user'
+                }
             }
 
-            { & $FunctionName -Identity $TestDN } | Should -Throw
+            $InputObject = [PSCustomObject]@{ Identity = $TestDN }
+            { $InputObject | & $FunctionName -PassThru } | Should -Not -Throw
         }
-    }
+    } #end Context
 
-    Context 'Performance' {
-        It 'Should complete within acceptable time' {
-            $Threshold = 2
-            $Measure = Measure-Command {
-                & $FunctionName -Identity $TestDN
+    Context 'Idempotency for Set/Remove verbs' -Skip:(($FunctionName -notmatch '^(Set|Remove)-')) {
+        It 'Can be run twice without unintended side effects' {
+            Mock -CommandName Get-ADObject -MockWith {
+                [PSCustomObject]@{
+                    DistinguishedName = $TestDN
+                    ObjectClass       = 'user'
+                }
             }
 
-            $Measure.TotalSeconds | Should -BeLessThan $Threshold
+            { & $FunctionName -Identity $TestDN } | Should -Not -Throw
+            { & $FunctionName -Identity $TestDN } | Should -Not -Throw
         }
-    }
-
-    Context 'Edge Cases' {
-        It 'Should handle multiple objects correctly' {
-            $Result = & $FunctionName -Identity @($TestDN, $TestDN) -PassThru
-            # Depending on function implementation, check appropriate behavior
-            # This example assumes it returns an array of results
-            $Result.Count | Should -Be 2
-        }
-    }
-}
+    } #end Context
+} #end Describe
 
 AfterAll {
-    Remove-Module -Name $ModuleName -Force
+    Remove-Module -Name $ModuleName -Force -ErrorAction SilentlyContinue
 }

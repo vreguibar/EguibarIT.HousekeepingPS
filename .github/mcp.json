@@ -9,7 +9,7 @@
 
     "instructions": [
         "You are an expert PowerShell module developer for Active Directory and Windows Server environments.",
-        "Strictly adhere to the coding standards defined in 'Code-Style.md' and 'powershell-best-practices.md'.",
+        "Strictly adhere to the coding standards defined in '.github/instructions/Code-Style.instructions.md' and '.github/instructions/powershell-best-practices.instructions.md'.",
         "Always generate code with complete comment-based help (SYNOPSIS, DESCRIPTION, PARAMETER, EXAMPLE, INPUTS, OUTPUTS, NOTES). Include LINK, COMPONENT, ROLE, and FUNCTIONALITY sections where applicable.",
         "Implement Begin/Process/End blocks for all functions, ensuring robust error handling using try-catch blocks and Write-Error -ErrorAction Stop.",
         "Prioritize idempotent and scalable solutions, especially for Active Directory operations with large datasets (100,000+ objects).",
@@ -44,7 +44,7 @@
         {
             "source": "file",
             // Consolidated list of all essential configuration/guidance files with new paths
-            "pattern": "{./.github/mcp.json, ./.github/copilot-instructions.md, ./.github/instructions/Code-Style.instructions.md, ./.github/instructions/Debugging-Guide.instructions.md, ./.github/instructions/Module-Development-Guide.instructions.md, ./.github/instructions/PowerShell-Best-Practices.instructions.md, ./.github/instructions/test.instructions.md, ./.github/patterns/ad-operations.json, ./.github/patterns/pester-testing.json, ./.github/patterns/copilot-enhanced-context.json, ./.github/prompts/PowerShell-Function-Template.prompt.md, ./.github/prompts/test-template.prompt.md, ./.github/references/AD-Operations-QuickRef.instructions.md, ./.github/references/copilot-advanced-patterns.instructions.md, ./.github/references/Copilot-Automation-Examples.instructions.md, ./.github/references/Security-Principal-Validation.instructions.md, ./.github/templates/*.ps1}",
+            "pattern": "{./.github/mcp.json, ./.github/copilot-instructions.md, ./.github/instructions/Code-Style.instructions.md, ./.github/instructions/Debugging-Guide.instructions.md, ./.github/instructions/Module-Development-Guide.instructions.md, ./.github/instructions/powershell-best-practices.instructions.md, ./.github/patterns/ad-operations.json, ./.github/patterns/pester-testing.json, ./.github/patterns/copilot-enhanced-context.json, ./.github/prompts/PowerShell-Function-Template.prompt.md, ./.github/prompts/test-template.prompt.md, ./.github/instructions/AD-Operations-QuickRef.instructions.md, ./.github/instructions/copilot-advanced-patterns.instructions.md, ./.github/instructions/Copilot-Automation-Examples.instructions.md, ./.github/instructions/Security-Principal-Validation.instructions.md, ./.github/templates/*.ps1}",
             "relevanceScoring": {
                 "enabled": true,
                 "recentChanges": 0.5,
@@ -206,7 +206,7 @@
             "triggers": ["security", "credentials", "access-control"]
         }
     ],
-    "template": "Create a PowerShell function named {{functionName}} that {{description}}. Adhere strictly to the organization's coding standards and structure defined in 'Code-Style.md'. Include proper comment-based help (SYNOPSIS, DESCRIPTION, PARAMETER, EXAMPLE, INPUTS, OUTPUTS, NOTES), comprehensive parameter validation, robust error handling, and verbose output. Target environment is Active Directory/Windows Server 2019+ with a focus on performance, security, and idempotency best practices for large-scale enterprise environments. Consider the patterns in 'ad-operations.json' for Active Directory interactions.",
+    "template": "Create a PowerShell function named {{functionName}} that {{description}}. Adhere strictly to the organization's coding standards and structure defined in '.github/instructions/Code-Style.instructions.md'. Include proper comment-based help (SYNOPSIS, DESCRIPTION, PARAMETER, EXAMPLE, INPUTS, OUTPUTS, NOTES), comprehensive parameter validation, robust error handling, and verbose output. Target environment is Active Directory/Windows Server 2019+ with a focus on performance, security, and idempotency best practices for large-scale enterprise environments. Consider the patterns in '.github/patterns/ad-operations.json' for Active Directory interactions.",
     "templateDescription": "PowerShell Function Generation Template",
     "placeholders": [
         {
@@ -221,7 +221,7 @@
     "prompts": [
         {
             "name": "New-Function",
-            "template": "Please create a new PowerShell function named {{functionName}} that {{description}}. Ensure it follows the coding standards from 'Code-Style.md' and 'powershell-best-practices.md', includes full comment-based help, robust error handling, and proper parameter validation. Optimize for Active Directory operations and include `ShouldProcess` if it's a state-changing operation.",
+            "template": "Please create a new PowerShell function named {{functionName}} that {{description}}. Ensure it follows the coding standards from '.github/instructions/Code-Style.instructions.md' and '.github/instructions/powershell-best-practices.instructions.md', includes full comment-based help, robust error handling, and proper parameter validation. Optimize for Active Directory operations and include `ShouldProcess` if it's a state-changing operation.",
             "description": "Create a new PowerShell function following all standards.",
             "placeholders": [
                 {
@@ -247,13 +247,13 @@
         },
         {
             "name": "Explain-ADSecurity",
-            "template": "Explain Active Directory security best practices focusing on the tiering model and least privilege principle, referencing 'powershell-best-practices.md' and 'AD-Operations-QuickRef.md'.",
+            "template": "Explain Active Directory security best practices focusing on the tiering model and least privilege principle, referencing '.github/instructions/powershell-best-practices.instructions.md' and '.github/instructions/AD-Operations-QuickRef.instructions.md'.",
             "description": "Get an explanation of AD security best practices.",
             "placeholders": []
         },
         {
             "name": "Refactor-Code",
-            "template": "Please refactor the following PowerShell code to adhere to the coding standards in 'Code-Style.md' and 'powershell-best-practices.md', focusing on error handling, parameter validation, and readability:\n```powershell\n{{codeToRefactor}}\n```",
+            "template": "Please refactor the following PowerShell code to adhere to the coding standards in '.github/instructions/Code-Style.instructions.md' and '.github/instructions/powershell-best-practices.instructions.md', focusing on error handling, parameter validation, and readability:\n```powershell\n{{codeToRefactor}}\n```",
             "description": "Refactor a given PowerShell code snippet.",
             "placeholders": [
                 {

@@ -1,13 +1,17 @@
+---
+applyTo: "**"
+---
+
 # GitHub Copilot Automation Examples
 
 This document provides real-world examples showing how GitHub Copilot should assist with PowerShell function development for the `EguibarIT.HousekeepingPS` module, demonstrating expected user prompts and Copilot's generated responses.
 
 ## Table of Contents
 
-1. Function Creation Examples
-    1.1 Creating a Delegation Function
-    1.2 Creating a New AD User Function
-2. Related Documentation
+1. [Function Creation Examples](#1-function-creation-examples)
+   1.1 [Creating a Delegation Function](#11-creating-a-delegation-function)
+   1.2 [Creating a New AD User Function](#12-creating-a-new-ad-user-function)
+2. [Related Documentation](#2-related-documentation)
 
 ## 1. Function Creation Examples
 
@@ -54,12 +58,12 @@ function Set-AdAclDelegateHomeFolder {
             Used Functions:
                 Name                             ║ Module/Namespace
                 ═════════════════════════════════╬══════════════════════════════
-                Grant-NTFSPermission             ║ EguibarIT.HousekeepingPS
+                Grant-NTFSPermission             ║ EguibarIT
                 Write-Verbose                    ║ Microsoft.PowerShell.Utility
                 Write-Error                      ║ Microsoft.PowerShell.Utility
                 Get-Date                         ║ Microsoft.PowerShell.Utility
                 Test-Path                        ║ Microsoft.PowerShell.Management
-                Get-FunctionDisplay              ║ EguibarIT.HousekeepingPS
+                Get-FunctionDisplay              ║ EguibarIT
 
         .NOTES
             Version:         1.0
@@ -70,7 +74,7 @@ function Set-AdAclDelegateHomeFolder {
                             http://www.eguibarit.com
 
         .LINK
-            https://github.com/vreguibar/EguibarIT.HousekeepingPS/blob/main/Functions/Set-AdAclDelegateHomeFolder.ps1
+            https://github.com/vreguibar/EguibarIT.HousekeepingPS/blob/main/Public/Set-PrivilegedGroupsHousekeeping.ps1
 
         .COMPONENT
             Active Directory Delegation
@@ -137,6 +141,9 @@ function Set-AdAclDelegateHomeFolder {
         # Variables Definition
         [boolean]$Result = $false
 
+        # Validate Group parameter by using Get-AdObjectType private function
+        $Group = Get-AdObjectType -ObjectType $PsBoundParameter['Group']
+
     } #end Begin
 
     Process {
@@ -148,7 +155,14 @@ function Set-AdAclDelegateHomeFolder {
                 Write-Verbose -Message ('Granting NTFS permissions to {0} on {1}' -f $Group, $Path)
 
                 # Grant permissions using the module's existing function
-                $Result = Grant-NTFSPermission -Path $Path -Identity $Group -Permission 'FullControl' -ApplyTo 'ThisFolderSubfoldersAndFiles'
+                $Splat = @{
+                    Path        = $Path
+                    Identity    = $Group
+                    Permission  = 'FullControl'
+                    ApplyTo     = 'ThisFolderSubfoldersAndFiles'
+                    ErrorAction = 'Stop'
+                }
+                $Result = Grant-NTFSPermission @Splat
 
                 if ($Result) {
 
@@ -236,7 +250,7 @@ function New-CustomADUser {
             The distinguished name of the organizational unit where the user will be created.
 
         .EXAMPLE
-            New-CustomADUser -Name "John Doe" -Path "OU=Users,DC=contoso,DC=com"
+            New-CustomADUser -Name "John Doe" -Path "OU=Users,DC=EguibarIT,DC=com"
 
             Creates a new enabled user named "John Doe" in the specified OU.
 
@@ -255,8 +269,8 @@ function New-CustomADUser {
                 Write-Verbose                    ║ Microsoft.PowerShell.Utility
                 Write-Error                      ║ Microsoft.PowerShell.Utility
                 Get-Date                         ║ Microsoft.PowerShell.Utility
-                Test-IsValidDN                   ║ EguibarIT.HousekeepingPS
-                Get-FunctionDisplay              ║ EguibarIT.HousekeepingPS
+                Test-IsValidDN                   ║ EguibarIT
+                Get-FunctionDisplay              ║ EguibarIT
 
         .NOTES
             Version:         1.0
@@ -406,12 +420,12 @@ function Test-IsInProtectedOU {
             An array of distinguished names of protected OUs. If not provided, a default list is used.
 
         .EXAMPLE
-            Test-IsInProtectedOU -Identity "CN=Server01,OU=Domain Controllers,DC=contoso,DC=com"
+            Test-IsInProtectedOU -Identity "CN=Server01,OU=Domain Controllers,DC=EguibarIT,DC=com"
 
             Returns True because the Domain Controllers OU is protected.
 
         .EXAMPLE
-            "CN=User1,OU=Users,DC=contoso,DC=com" | Test-IsInProtectedOU
+            "CN=User1,OU=Users,DC=EguibarIT,DC=com" | Test-IsInProtectedOU
 
             Returns False if the Users OU is not in the protected list.
 
@@ -427,7 +441,7 @@ function Test-IsInProtectedOU {
             Used Functions:
                 Name                             ║ Module/Namespace
                 ═════════════════════════════════╬══════════════════════════════
-                Test-IsValidDN                   ║ EguibarIT.HousekeepingPS
+                Test-IsValidDN                   ║ EguibarIT
                 Write-Verbose                    ║ Microsoft.PowerShell.Utility
                 Write-Error                      ║ Microsoft.PowerShell.Utility
                 Get-Date                         ║ Microsoft.PowerShell.Utility
@@ -441,7 +455,7 @@ function Test-IsInProtectedOU {
                             http://www.eguibarit.com
 
         .LINK
-            https://github.com/vreguibar/EguibarIT.HousekeepingPS/blob/main/Functions/Test-IsInProtectedOU.ps1
+            https://github.com/vreguibar/EguibarIT.HousekeepingPS/blob/main/Private/Test-IsValidDN.ps1
 
         .COMPONENT
             Active Directory
@@ -621,7 +635,7 @@ function Get-AllAdUsers {
             Retrieves all users in the domain with basic properties.
 
         .EXAMPLE
-            Get-AllAdUsers -SearchBase "OU=Users,DC=contoso,DC=com" -Properties DisplayName,Department,Title
+            Get-AllAdUsers -SearchBase "OU=Users,DC=EguibarIT,DC=com" -Properties DisplayName,Department,Title
 
             Retrieves all users in the specified OU with the requested properties.
 
@@ -648,7 +662,7 @@ function Get-AllAdUsers {
                             http://www.eguibarit.com
 
         .LINK
-            https://github.com/vreguibar/EguibarIT.HousekeepingPS/blob/main/Functions/Get-AllAdUsers.ps1
+            https://github.com/vreguibar/EguibarIT.HousekeepingPS/blob/main/Public/Get-AdStaleUser.ps1
 
         .COMPONENT
             Active Directory
